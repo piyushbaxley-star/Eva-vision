@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitives & Identity Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'piyushbaxley@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'priceInr', 'category', 'imageUrl',
+          'stockQuantity', 'description', 'origin', 'tastingNotes', 'weight', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'priceInr', 'category', 'imageUrl',
+          'stockQuantity', 'description', 'origin', 'tastingNotes', 'weight', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.priceInr is number && data.priceInr > 0 && data.priceInr <= 1000000
+        && data.category in ['Single Origin', 'Subscription', 'Tea & Botanicals', 'Living & Objects']
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.stockQuantity is number && data.stockQuantity >= 0 && data.stockQuantity <= 100000
+        && data.description is string && data.description.size() >= 4 && data.description.size() <= 600
+        && data.origin is string && data.origin.size() >= 2 && data.origin.size() <= 100
+        && data.tastingNotes is string && data.tastingNotes.size() >= 2 && data.tastingNotes.size() <= 140
+        && data.weight is string && data.weight.size() >= 1 && data.weight.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'neighbourhood', 'roastPreference',
+          'grindStyle', 'cadence', 'notes', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'neighbourhood', 'roastPreference',
+          'grindStyle', 'cadence', 'notes', 'status', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.neighbourhood is string && data.neighbourhood.size() >= 2 && data.neighbourhood.size() <= 100
+        && data.roastPreference in ['Filter Light', 'Balanced Medium', 'South Indian Espresso', 'Decaf & Botanical']
+        && data.grindStyle in ['Whole Bean', 'Pour Over', 'South Indian Filter', 'Espresso']
+        && data.cadence in ['Weekly', 'Fortnightly', 'Monthly']
+        && data.notes is string && data.notes.size() <= 280
+        && data.status in ['waitlisted', 'invited', 'cancelled']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'uid', 'customerName', 'customerEmail', 'customerPhone', 'flatHouseNo',
+          'streetArea', 'city', 'state', 'deliveryPincode', 'paymentMethod',
+          'upiProvider', 'upiId', 'subtotalInr', 'gstInr', 'shippingInr',
+          'totalAmountInr', 'itemCount', 'summaryLabel', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'customerName', 'customerEmail', 'customerPhone', 'flatHouseNo',
+          'streetArea', 'city', 'state', 'deliveryPincode', 'paymentMethod',
+          'upiProvider', 'upiId', 'subtotalInr', 'gstInr', 'shippingInr',
+          'totalAmountInr', 'itemCount', 'summaryLabel', 'status', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 160 && data.customerEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.customerPhone is string && data.customerPhone.size() == 10 && data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && data.flatHouseNo is string && data.flatHouseNo.size() >= 1 && data.flatHouseNo.size() <= 120
+        && data.streetArea is string && data.streetArea.size() >= 2 && data.streetArea.size() <= 160
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.deliveryPincode is string && data.deliveryPincode.size() == 6 && data.deliveryPincode.matches('^[1-9][0-9]{5}$')
+        && data.paymentMethod in ['upi', 'netbanking', 'cod']
+        && data.upiProvider is string && data.upiProvider.size() <= 40
+        && data.upiId is string && data.upiId.size() <= 100
+        && data.subtotalInr is number && data.subtotalInr > 0 && data.subtotalInr <= 5000000
+        && data.gstInr is number && data.gstInr >= 0 && data.gstInr <= 1000000
+        && data.shippingInr is number && data.shippingInr >= 0 && data.shippingInr <= 50000
+        && data.totalAmountInr is number && data.totalAmountInr > 0 && data.totalAmountInr <= 6000000
+        && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 100
+        && data.summaryLabel is string && data.summaryLabel.size() >= 2 && data.summaryLabel.size() <= 240
+        && data.status in ['confirmed', 'roasting', 'dispatched', 'delivered', 'cancelled']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrderItem(data) {
+      return data.keys().hasAll(['productId', 'title', 'priceInr', 'quantity'])
+        && data.keys().hasOnly(['productId', 'title', 'priceInr', 'quantity'])
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 64 && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.priceInr is number && data.priceInr > 0 && data.priceInr <= 1000000
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 50;
+    }
+
+    function isValidLabelDesign(data) {
+      return data.keys().hasAll(['uid', 'title', 'roastName', 'svgContent', 'layerCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'title', 'roastName', 'svgContent', 'layerCount', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.roastName is string && data.roastName.size() >= 2 && data.roastName.size() <= 60
+        && data.svgContent is string && data.svgContent.size() >= 20 && data.svgContent.size() <= 250000
+        && data.layerCount is number && data.layerCount >= 1 && data.layerCount <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Storefront Catalogue (Zero PII)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'priceInr', 'category', 'imageUrl', 'stockQuantity',
+          'description', 'origin', 'tastingNotes', 'weight'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 2. Waitlist Entries (PII Protected)
+    match /waitlist_entries/{entryId} {
+      allow get: if isValidId(entryId) && (
+        isAdmin() || (isVerified() && existing().uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(entryId)
+        && isValidWaitlistEntry(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'waitlisted'
+        && incoming().createdAt == request.time;
+      allow update: if isVerified()
+        && isValidId(entryId)
+        && isValidWaitlistEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().uid == request.auth.uid
+            && existing().status != 'cancelled'
+            && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['roastPreference', 'grindStyle', 'cadence', 'notes'])
+              ) || (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+                && incoming().status == 'cancelled'
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(entryId) && (
+        isAdmin() || (isVerified() && existing().uid == request.auth.uid)
+      );
+    }
+
+    // 3. Orders (PII Protected + Terminal State Locking)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() || (isVerified() && existing().uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time;
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().uid == request.auth.uid
+            && existing().status in ['confirmed', 'roasting']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+            && incoming().status == 'cancelled'
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      // Master Gate Subcollection: Order Items
+      match /items/{itemId} {
+        allow get: if isValidId(orderId) && isValidId(itemId) && (
+          isAdmin() ||
+          (isVerified() && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid)
+        );
+        allow list: if isValidId(orderId) && (
+          isAdmin() ||
+          (isVerified() && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid)
+        );
+        allow create: if isVerified()
+          && isValidId(orderId)
+          && isValidId(itemId)
+          && isValidOrderItem(incoming())
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid;
+        allow update: if isAdmin() && isValidId(orderId) && isValidId(itemId) && isValidOrderItem(incoming());
+        allow delete: if isAdmin() && isValidId(orderId) && isValidId(itemId);
+      }
+    }
+
+    // 4. Label Designs (Editable Layered SVG Studio)
+    match /label_designs/{designId} {
+      allow get: if isValidId(designId) && (
+        isAdmin() || (isVerified() && existing().uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(designId)
+        && isValidLabelDesign(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(designId)
+        && isValidLabelDesign(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'roastName', 'svgContent', 'layerCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(designId) && (
+        isAdmin() || (isVerified() && existing().uid == request.auth.uid)
+      );
+    }
+
+    // 5. Private User Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 6. Admins Directory (Read-only from client)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+  }
+}

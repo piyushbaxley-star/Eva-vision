@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalogue item in the Kova Roastery & Provisions storefront.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "priceInr": {
+          "type": "number",
+          "description": "Price in Indian Rupees (INR)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Single Origin", "Subscription", "Tea & Botanicals", "Living & Objects"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "Available units in inventory."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 600
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tastingNotes": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "weight": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "priceInr",
+        "category",
+        "imageUrl",
+        "stockQuantity",
+        "description",
+        "origin",
+        "tastingNotes",
+        "weight",
+        "createdAt"
+      ]
+    },
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Neighborhood coffee roastery subscription waitlist signup.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "neighbourhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "roastPreference": {
+          "type": "string",
+          "enum": ["Filter Light", "Balanced Medium", "South Indian Espresso", "Decaf & Botanical"]
+        },
+        "grindStyle": {
+          "type": "string",
+          "enum": ["Whole Bean", "Pour Over", "South Indian Filter", "Espresso"]
+        },
+        "cadence": {
+          "type": "string",
+          "enum": ["Weekly", "Fortnightly", "Monthly"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waitlisted", "invited", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "neighbourhood",
+        "roastPreference",
+        "grindStyle",
+        "cadence",
+        "notes",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer checkout order with Indian delivery and payment metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "flatHouseNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "streetArea": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "deliveryPincode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[1-9][0-9]{5}$"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["upi", "netbanking", "cod"]
+        },
+        "upiProvider": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "subtotalInr": {
+          "type": "number"
+        },
+        "gstInr": {
+          "type": "number"
+        },
+        "shippingInr": {
+          "type": "number"
+        },
+        "totalAmountInr": {
+          "type": "number"
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "summaryLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "roasting", "dispatched", "delivered", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "flatHouseNo",
+        "streetArea",
+        "city",
+        "state",
+        "deliveryPincode",
+        "paymentMethod",
+        "upiProvider",
+        "upiId",
+        "subtotalInr",
+        "gstInr",
+        "shippingInr",
+        "totalAmountInr",
+        "itemCount",
+        "summaryLabel",
+        "status",
+        "createdAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Line item stored under an order subcollection.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        }
+      },
+      "required": ["productId", "title", "priceInr", "quantity"]
+    },
+    "LabelDesign": {
+      "title": "LabelDesign",
+      "description": "Saved custom layered SVG coffee bag sleeve design.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "roastName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "svgContent": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 250000
+        },
+        "layerCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "roastName",
+        "svgContent",
+        "layerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated member profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoUrl", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront catalogue products readable publicly and curated by admins."
+    },
+    "/waitlist_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/WaitlistEntry" },
+      "description": "Roastery subscription waitlist entries isolated by owner UID."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated by owner UID."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Order line items gated by parent order ownership."
+    },
+    "/label_designs/{designId}": {
+      "schema": { "$ref": "#/entities/LabelDesign" },
+      "description": "Editable layered SVG label designs saved by signed-in users."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member profile documents restricted to owner or admin."
+    }
+  }
+}

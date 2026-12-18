@@ -1,0 +1,6 @@
+{
+  "name": "Kova Roastery & Provisions",
+  "description": "Calm neighbourhood coffee roastery subscription waitlist, curated Indian provisions store with INR and UPI checkout, and layered SVG label studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
